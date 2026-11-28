@@ -5,6 +5,6 @@ macOS 26 Tahoe (the last Intel release) under QEMU/KVM via
 Personal use only; no Apple binaries are committed.
 
 - `bin/setup`: clone OSX-KVM, fetch the Tahoe recovery, create the disk in `state/`.
-- `bin/macos-kvm`: boot the VM (6 vCPUs, 8 GB RAM, SSH on host port 2222).
+- `bin/macos-kvm`: boot the VM (6 vCPUs, 8 GB RAM, SSH on host port 10022, `SSH_PORT` to change).
 
 `state/` has CoW disabled (`chattr +C`) because the home is btrfs.

@@ -3,7 +3,7 @@
 set -euo pipefail
 LAB="$(cd "$(dirname "$0")/.." && pwd)"
 K="$LAB/OSX-KVM"; S="$LAB/state"
-RAM="${RAM:-8192}"; THREADS="${THREADS:-6}"
+RAM="${RAM:-8192}"; THREADS="${THREADS:-6}"; SSH_PORT="${SSH_PORT:-10022}"
 
 if [ "$(cat /sys/module/kvm/parameters/ignore_msrs)" != "Y" ]; then
   echo "kvm ignore_msrs is off; run: echo 1 | sudo tee /sys/module/kvm/parameters/ignore_msrs" >&2
@@ -36,7 +36,7 @@ exec qemu-system-x86_64 \
   "${install[@]}" \
   -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads \
   -device ide-hd,bus=sata.4,drive=MacHDD \
-  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 \
+  -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
   -device virtio-net-pci,netdev=net0,mac=52:54:00:c9:18:27 \
   -device vmware-svga \
   -display gtk,zoom-to-fit=off \
