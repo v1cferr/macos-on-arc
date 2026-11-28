@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Boot macOS under KVM; adapted from OSX-KVM's OpenCore-Boot.sh (Sequoia/Tahoe CPU line).
+set -euo pipefail
+LAB="$(cd "$(dirname "$0")/.." && pwd)"
+K="$LAB/OSX-KVM"; S="$LAB/state"
+RAM="${RAM:-8192}"; THREADS="${THREADS:-6}"
+
+if [ "$(cat /sys/module/kvm/parameters/ignore_msrs)" != "Y" ]; then
+  echo "kvm ignore_msrs is off; run: echo 1 | sudo tee /sys/module/kvm/parameters/ignore_msrs" >&2
+  exit 1
+fi
+
+# Install media only while it exists; delete state/BaseSystem.img after installing.
+install=()
+[ -f "$S/BaseSystem.img" ] && install=(
+  -drive id=InstallMedia,if=none,file="$S/BaseSystem.img",format=raw
+  -device ide-hd,bus=sata.3,drive=InstallMedia
+)
+
+exec qemu-system-x86_64 \
+  -name macos-tahoe \
+  -enable-kvm -m "$RAM" \
+  -cpu Skylake-Client,-hle,-rtm,kvm=on,vendor=GenuineIntel,+invtsc,vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+aes,+xsave,+xsaveopt,check \
+  -machine q35 \
+  -smp "$THREADS",cores="$((THREADS / 2))",sockets=1 \
+  -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-tablet,bus=xhci.0 \
+  -device isa-applesmc,osk="ourhardworkbythesewordsguardedpleasedontsteal(c)AppleComputerInc" \
+  -drive if=pflash,format=raw,readonly=on,file="$K/OVMF_CODE_4M.fd" \
+  -drive if=pflash,format=raw,file="$S/OVMF_VARS.fd" \
+  -smbios type=2 \
+  -device ich9-intel-hda -device hda-duplex \
+  -device ich9-ahci,id=sata \
+  -drive id=OpenCoreBoot,if=none,snapshot=on,format=qcow2,file="$K/OpenCore/OpenCore.qcow2" \
+  -device ide-hd,bus=sata.2,drive=OpenCoreBoot \
+  "${install[@]}" \
+  -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads \
+  -device ide-hd,bus=sata.4,drive=MacHDD \
+  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:2222-:22 \
+  -device virtio-net-pci,netdev=net0,mac=52:54:00:c9:18:27 \
+  -device vmware-svga \
+  -display gtk,zoom-to-fit=off \
+  -monitor unix:"$S/monitor.sock",server,nowait

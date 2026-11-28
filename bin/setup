@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# One-time setup: clone OSX-KVM, fetch the Tahoe recovery, create the system disk.
+set -euo pipefail
+LAB="$(cd "$(dirname "$0")/.." && pwd)"
+VERSION="${1:-tahoe}"   # fallback: sequoia
+cd "$LAB"
+
+[ -d OSX-KVM ] || git clone --depth 1 https://github.com/kholia/OSX-KVM.git
+
+cd state
+if [ ! -f BaseSystem.img ]; then
+  python3 "$LAB/OSX-KVM/fetch-macOS-v2.py" -s "$VERSION"
+  dmg2img -i BaseSystem.dmg BaseSystem.img
+  rm -f BaseSystem.dmg BaseSystem.chunklist
+fi
+[ -f mac_hdd.qcow2 ] || qemu-img create -f qcow2 mac_hdd.qcow2 100G
+[ -f OVMF_VARS.fd ] || cp "$LAB/OSX-KVM/OVMF_VARS-1920x1080.fd" OVMF_VARS.fd
+echo "ready: run bin/macos-kvm"
