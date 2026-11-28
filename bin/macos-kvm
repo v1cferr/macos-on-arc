@@ -10,6 +10,12 @@ if [ "$(cat /sys/module/kvm/parameters/ignore_msrs)" != "Y" ]; then
   exit 1
 fi
 
+# A second instance would clobber the control sockets of the first one.
+if pgrep -f '[q]emu-system-x86_64 -name macos-tahoe' >/dev/null; then
+  echo "macos-tahoe is already running" >&2
+  exit 1
+fi
+
 # Install media only while it exists; delete state/BaseSystem.img after installing.
 install=()
 # shellcheck disable=SC2054  # commas are QEMU option syntax
