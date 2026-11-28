@@ -40,4 +40,5 @@ exec qemu-system-x86_64 \
   -device virtio-net-pci,netdev=net0,mac=52:54:00:c9:18:27 \
   -device vmware-svga \
   -display gtk,zoom-to-fit=off \
-  -monitor unix:"$S/monitor.sock",server,nowait
+  -monitor unix:"$S/monitor.sock",server,nowait \
+  -qmp unix:"$S/qmp.sock",server,nowait

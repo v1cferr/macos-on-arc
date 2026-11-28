@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Drive the VM over QMP: screenshots, keys, typing and absolute clicks."""
+import json, os, socket, struct, sys, time
+
+SOCK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "state", "qmp.sock")
+
+# US-layout characters to QEMU qcodes; True = needs shift.
+PLAIN = {c: c for c in "abcdefghijklmnopqrstuvwxyz0123456789"}
+PLAIN.update({" ": "spc", "-": "minus", "=": "equal", "[": "bracket_left", "]": "bracket_right",
+              ";": "semicolon", "'": "apostrophe", ",": "comma", ".": "dot", "/": "slash",
+              "\\": "backslash", "`": "grave_accent", "\n": "ret", "\t": "tab"})
+SHIFTED = dict(zip('!@#$%^&*()_+{}:"<>?|~', "1234567890" "-" "=" "[" "]" ";" "'" "," "." "/" "\\" "`"))
+
+
+class QMP:
+    def __init__(self):
+        self.s = socket.socket(socket.AF_UNIX)
+        self.s.connect(SOCK)
+        self.f = self.s.makefile("rw")
+        self.f.readline()  # greeting
+        self.cmd("qmp_capabilities")
+
+    def cmd(self, name, **args):
+        self.f.write(json.dumps({"execute": name, "arguments": args}) + "\n")
+        self.f.flush()
+        while True:
+            msg = json.loads(self.f.readline())
+            if "return" in msg:
+                return msg["return"]
+            if "error" in msg:
+                sys.exit(f"qmp {name}: {msg['error']['desc']}")
+
+
+def key_event(q, codes, down):
+    q.cmd("input-send-event", events=[
+        {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": c}}} for c in codes])
+
+
+def press(q, codes):
+    key_event(q, codes, True)
+    time.sleep(0.05)
+    key_event(q, list(reversed(codes)), False)
+    time.sleep(0.05)
+
+
+def screen_size(png):
+    with open(png, "rb") as fh:
+        fh.seek(16)
+        return struct.unpack(">II", fh.read(8))
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click X Y [right] | move X Y")
+    op, args, q = sys.argv[1], sys.argv[2:], QMP()
+    if op == "shot":
+        q.cmd("screendump", filename=os.path.abspath(args[0]), format="png")
+    elif op == "key":  # e.g. key meta_l-space ret
+        for combo in args:
+            press(q, combo.split("-"))
+    elif op == "type":
+        for ch in " ".join(args):
+            if ch in SHIFTED:
+                press(q, ["shift", PLAIN[SHIFTED[ch]]])
+            elif ch.isupper():
+                press(q, ["shift", ch.lower()])
+            else:
+                press(q, [PLAIN[ch]])
+    elif op in ("click", "move"):
+        tmp = "/dev/shm/vmctl-size.png"
+        q.cmd("screendump", filename=tmp, format="png")
+        w, h = screen_size(tmp)
+        x, y = int(args[0]) * 32767 // w, int(args[1]) * 32767 // h
+        q.cmd("input-send-event", events=[
+            {"type": "abs", "data": {"axis": "x", "value": x}},
+            {"type": "abs", "data": {"axis": "y", "value": y}}])
+        if op == "click":
+            btn = args[2] if len(args) > 2 else "left"
+            for down in (True, False):
+                time.sleep(0.08)
+                q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": btn}}])
+    else:
+        sys.exit(f"unknown op {op}")
+
+
+main()
