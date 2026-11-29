@@ -22,13 +22,14 @@ CPUPM="${CPUPM:-off}"
 CPU="${CPU:-skylake}"
 # GL=off falls back to the plain GTK blit if the EGL path misbehaves (svga only).
 GL="${GL:-on}"
-# VIRGL=1.1 swaps in virglrenderer 1.1.0 (Venera's tested release, built by flake.nix) for the
-# nixpkgs 1.3: QEMU's RUNPATH yields to LD_LIBRARY_PATH, and the render server is found by env.
+# VIRGL=1.1: QEMU built against virglrenderer 1.1.0 (Venera's tested release; nixpkgs has 1.3),
+# from flake.nix, only when asked so the default devShell never waits on that build.
 VIRGL="${VIRGL:-1.3}"
+qemu_bin="qemu-system-x86_64"
 if [ "$VIRGL" = 1.1 ]; then
-  [ -n "${VIRGL_1_1:-}" ] || { echo "VIRGL=1.1 needs the devShell (nix develop)" >&2; exit 2; }
-  export LD_LIBRARY_PATH="$VIRGL_1_1/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  export RENDER_SERVER_EXEC_PATH="$VIRGL_1_1/libexec/virgl_render_server"
+  qemu_bin="$(nix build "$LAB#qemu_virgl_1_1" --no-link --print-out-paths)/bin/qemu-system-x86_64"
+  vr="$(nix build "$LAB#virglrenderer_1_1" --no-link --print-out-paths)"
+  export RENDER_SERVER_EXEC_PATH="$vr/libexec/virgl_render_server"
 fi
 
 if [ "$(cat /sys/module/kvm/parameters/ignore_msrs)" != "Y" ]; then
@@ -93,7 +94,7 @@ tools=()
   -device ide-cd,bus=sata.5,drive=Tools
 )
 
-qemu-system-x86_64 \
+"$qemu_bin" \
   -pidfile "$S/qemu.pid" \
   -name macos-tahoe \
   -enable-kvm -m "$RAM" "${lock[@]}" "${pm[@]}" \

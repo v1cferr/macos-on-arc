@@ -7,8 +7,7 @@
     let
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
 
-      # virglrenderer 1.1.0: the release Venera was tested on (nixpkgs ships 1.3). Swapped in at run
-      # time through LD_LIBRARY_PATH + RENDER_SERVER_EXEC_PATH (bin/macos-kvm VIRGL=1.1), no QEMU rebuild.
+      # virglrenderer 1.1.0: the release Venera was tested on (nixpkgs ships 1.3); bin/macos-kvm VIRGL=1.1.
       virglrenderer_1_1 = pkgs.virglrenderer.overrideAttrs (old: {
         version = "1.1.0";
         src = pkgs.fetchurl {
@@ -50,13 +49,17 @@
           #endif'
         '';
       });
+
+      # QEMU 11.1 built against 1.3 calls virgl_renderer_resource_map_fixed (1.2+), so a library
+      # swap fails: build the same QEMU against 1.1.0, as Proxmox's pve-qemu 11.1.3 is.
+      qemu_virgl_1_1 = pkgs.qemu_kvm.override { virglrenderer = virglrenderer_1_1; };
     in {
       packages.x86_64-linux.virglrenderer_1_1 = virglrenderer_1_1;
+      packages.x86_64-linux.qemu_virgl_1_1 = qemu_virgl_1_1;
 
       devShells.x86_64-linux.default = pkgs.mkShell {
         # QEMU plus the tools OSX-KVM's fetch/convert scripts expect.
         packages = with pkgs; [ qemu_kvm python3 dmg2img p7zip git grim ];
-        VIRGL_1_1 = "${virglrenderer_1_1}";
       };
     };
 }
