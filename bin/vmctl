@@ -51,7 +51,7 @@ def screen_size(png):
 
 def main():
     if len(sys.argv) < 2:
-        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click X Y [right] | move X Y")
+        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click X Y [right] | move X Y | powerdown")
     op, args, q = sys.argv[1], sys.argv[2:], QMP()
     if op == "shot":
         q.cmd("screendump", filename=os.path.abspath(args[0]), format="png")
@@ -79,6 +79,8 @@ def main():
             for down in (True, False):
                 time.sleep(0.08)
                 q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": btn}}])
+    elif op == "powerdown":  # ACPI power button: macOS asks, then shuts down cleanly
+        q.cmd("system_powerdown")
     else:
         sys.exit(f"unknown op {op}")
 
