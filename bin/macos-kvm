@@ -13,6 +13,10 @@ PIN="${PIN-4 10 5 11}"
 RES="${RES:-1920x1080}"
 # UI=gtk waits on its frame clock and blocks virtio-gpu meanwhile; UI=sdl flips at once.
 UI="${UI:-gtk}"
+# CPUPM=on keeps an idle vCPU inside the guest (no HLT exit): Venus fence polls wake at once. Only with PIN.
+CPUPM="${CPUPM:-on}"
+# CPU=host is what Venera's own VM script uses; the default is OSX-KVM's Tahoe line.
+CPU="${CPU:-skylake}"
 # GL=off falls back to the plain GTK blit if the EGL path misbehaves (svga only).
 GL="${GL:-on}"
 
@@ -35,6 +39,11 @@ if [ "$(ulimit -l)" = unlimited ]; then
 else
   echo "warning: memlock limit is $(ulimit -l) KiB, not unlimited; guest RAM can be swapped" >&2
 fi
+
+pm=()
+[ -n "$PIN" ] && [ "$CPUPM" = on ] && pm=(-overcommit cpu-pm=on)
+cpu=Skylake-Client,-hle,-rtm
+[ "$CPU" = host ] && cpu=host,host-phys-bits-limit=40
 
 # Install media only while it exists; delete state/BaseSystem.img after installing.
 install=()
@@ -76,8 +85,8 @@ tools=()
 qemu-system-x86_64 \
   -pidfile "$S/qemu.pid" \
   -name macos-tahoe \
-  -enable-kvm -m "$RAM" "${lock[@]}" \
-  -cpu Skylake-Client,-hle,-rtm,kvm=on,vendor=GenuineIntel,+invtsc,vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+aes,+xsave,+xsaveopt,check \
+  -enable-kvm -m "$RAM" "${lock[@]}" "${pm[@]}" \
+  -cpu "$cpu",kvm=on,vendor=GenuineIntel,+invtsc,vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+aes,+xsave,+xsaveopt,check \
   "${mem[@]}" \
   -smp "$THREADS,cores=$((THREADS / 2)),threads=2,sockets=1" \
   -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-tablet,bus=xhci.0 \
