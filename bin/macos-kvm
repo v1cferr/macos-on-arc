@@ -3,7 +3,12 @@
 set -euo pipefail
 LAB="$(cd "$(dirname "$0")/.." && pwd)"
 K="$LAB/OSX-KVM"; S="$LAB/state"
+# GPU=svga is the plain framebuffer; GPU=venera is virtio-gpu + Venus (Metal on the host GPU).
+GPU="${GPU:-svga}"
+[ "$GPU" = venera ] && RAM="${RAM:-8192}"   # Venera asks for 8 GB
 RAM="${RAM:-6144}"; THREADS="${THREADS:-6}"; SSH_PORT="${SSH_PORT:-10022}"
+# GL=off falls back to the plain GTK blit if the EGL path misbehaves (svga only).
+GL="${GL:-on}"
 
 if [ "$(cat /sys/module/kvm/parameters/ignore_msrs)" != "Y" ]; then
   echo "kvm ignore_msrs is off; run: echo 1 | sudo tee /sys/module/kvm/parameters/ignore_msrs" >&2
@@ -33,11 +38,36 @@ install=()
   -device ide-hd,bus=sata.3,drive=InstallMedia
 )
 
+# OpenCore must be writable: Venera adds its core kext and relaxes SIP/AMFI in config.plist.
+[ -f "$S/OpenCore.qcow2" ] || cp "$K/OpenCore/OpenCore.qcow2" "$S/OpenCore.qcow2"
+
+# shellcheck disable=SC2054  # commas are QEMU option syntax
+case "$GPU" in
+  svga)
+    mem=(-machine q35)
+    gpu=(-device vmware-svga -display "gtk,gl=${GL},zoom-to-fit=on")
+    ;;
+  venera)
+    # Venus needs guest RAM shareable with the host renderer, and an OpenGL display backend.
+    mem=(-object "memory-backend-memfd,id=mem,size=${RAM}M,share=on" -machine q35,memory-backend=mem)
+    gpu=(-device virtio-vga-gl,venus=on,blob=on,hostmem=2G -display gtk,gl=on,zoom-to-fit=on)
+    ;;
+  *) echo "GPU must be svga or venera" >&2; exit 2 ;;
+esac
+
+# The Venera Tools CD, while it sits in state/ (drop it after installing).
+tools=()
+# shellcheck disable=SC2054
+[ -f "$S/Venera-Tools.iso" ] && tools=(
+  -drive id=Tools,if=none,media=cdrom,readonly=on,file="$S/Venera-Tools.iso"
+  -device ide-cd,bus=sata.5,drive=Tools
+)
+
 exec qemu-system-x86_64 \
   -name macos-tahoe \
   -enable-kvm -m "$RAM" "${lock[@]}" \
   -cpu Skylake-Client,-hle,-rtm,kvm=on,vendor=GenuineIntel,+invtsc,vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+aes,+xsave,+xsaveopt,check \
-  -machine q35 \
+  "${mem[@]}" \
   -smp "$THREADS,cores=$((THREADS / 2)),sockets=1" \
   -device qemu-xhci,id=xhci -device usb-kbd,bus=xhci.0 -device usb-tablet,bus=xhci.0 \
   -device isa-applesmc,osk="ourhardworkbythesewordsguardedpleasedontsteal(c)AppleComputerInc" \
@@ -46,14 +76,13 @@ exec qemu-system-x86_64 \
   -smbios type=2 \
   -device ich9-intel-hda -device hda-duplex \
   -device ich9-ahci,id=sata \
-  -drive id=OpenCoreBoot,if=none,snapshot=on,format=qcow2,file="$K/OpenCore/OpenCore.qcow2" \
+  -drive id=OpenCoreBoot,if=none,format=qcow2,file="$S/OpenCore.qcow2" \
   -device ide-hd,bus=sata.2,drive=OpenCoreBoot \
-  "${install[@]}" \
+  "${install[@]}" "${tools[@]}" \
   -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads \
   -device ide-hd,bus=sata.4,drive=MacHDD \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
   -device virtio-net-pci,netdev=net0,mac=52:54:00:c9:18:27 \
-  -device vmware-svga \
-  -display gtk,zoom-to-fit=off \
+  "${gpu[@]}" \
   -monitor unix:"$S/monitor.sock",server,nowait \
   -qmp unix:"$S/qmp.sock",server,nowait

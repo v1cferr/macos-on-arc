@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Internal qcow2 snapshots of the macOS disk; take one before every Software Update.
+# Internal qcow2 snapshots of the macOS disk and OpenCore, together; take one before every update.
 # usage: snapshot [list] | snapshot save NAME | snapshot restore NAME | snapshot delete NAME
 set -euo pipefail
-DISK="$(cd "$(dirname "$0")/.." && pwd)/state/mac_hdd.qcow2"
+S="$(cd "$(dirname "$0")/.." && pwd)/state"
+DISKS=("$S/mac_hdd.qcow2")
+[ -f "$S/OpenCore.qcow2" ] && DISKS+=("$S/OpenCore.qcow2")
 
 if pgrep -f '[q]emu-system-x86_64 -name macos-tahoe' >/dev/null; then
   echo "shut macOS down first: snapshots need the VM off" >&2
@@ -10,9 +12,9 @@ if pgrep -f '[q]emu-system-x86_64 -name macos-tahoe' >/dev/null; then
 fi
 
 case "${1:-list}" in
-  list) qemu-img snapshot -l "$DISK" ;;
-  save) qemu-img snapshot -c "${2:?name}" "$DISK" ;;
-  restore) qemu-img snapshot -a "${2:?name}" "$DISK" ;;
-  delete) qemu-img snapshot -d "${2:?name}" "$DISK" ;;
+  list) for d in "${DISKS[@]}"; do echo "== ${d##*/}"; qemu-img snapshot -l "$d"; done ;;
+  save) for d in "${DISKS[@]}"; do qemu-img snapshot -c "${2:?name}" "$d"; done ;;
+  restore) for d in "${DISKS[@]}"; do qemu-img snapshot -a "${2:?name}" "$d"; done ;;
+  delete) for d in "${DISKS[@]}"; do qemu-img snapshot -d "${2:?name}" "$d"; done ;;
   *) echo "usage: snapshot [list] | save NAME | restore NAME | delete NAME" >&2; exit 2 ;;
 esac
