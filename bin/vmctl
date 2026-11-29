@@ -74,7 +74,7 @@ def screen_size(png):
 
 def main():
     if len(sys.argv) < 2:
-        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click|dclick X Y [right] | move X Y | powerdown")
+        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click|dclick X Y [right] | move X Y | pin CPU... | powerdown")
     op, args, q = sys.argv[1], sys.argv[2:], QMP()
     if op == "shot":
         shot(q, os.path.abspath(args[0]))
@@ -102,6 +102,16 @@ def main():
             for down in (True, False) * (2 if op == "dclick" else 1):
                 time.sleep(0.05)
                 q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": btn}}])
+    elif op == "pin":  # pin vCPU i to host CPU args[i]; every other qemu thread to the rest
+        cpus = [int(c) for c in args]
+        vcpus = {c["cpu-index"]: c["thread-id"] for c in q.cmd("query-cpus-fast")}
+        pid = int(open(os.path.join(os.path.dirname(SOCK), "qemu.pid")).read())
+        rest = set(range(os.cpu_count())) - set(cpus)
+        for tid in map(int, os.listdir(f"/proc/{pid}/task")):
+            os.sched_setaffinity(tid, rest)
+        for i, tid in vcpus.items():
+            os.sched_setaffinity(tid, {cpus[i]})
+        print("pinned", {i: cpus[i] for i in vcpus}, "others", sorted(rest))
     elif op == "powerdown":  # ACPI power button: macOS asks, then shuts down cleanly
         q.cmd("system_powerdown")
     else:

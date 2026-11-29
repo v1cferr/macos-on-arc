@@ -27,3 +27,15 @@ the driver keeps the software desktop. `vendor/venera` is a read-only checkout f
 Installed and confirmed on 29/11/2026: QEMU holds VRAM and render-engine cycles on the Arc B580
 (xe), and the guest resizes to the window. QMP screendump has no surface on a GL scanout, so
 `vmctl shot` falls back to `grim` on the Hyprland window.
+
+## Performance and clipboard (29/11/2026)
+
+- 4 vCPUs on `-smp 4,cores=2,threads=2`, pinned by `vmctl pin` to host cores 4 and 5 with their
+  SMT siblings (4 10 5 11); every other qemu thread goes to the rest. `PIN=` skips it.
+- Venera runs a fixed `RES` (1920x1080, 16-px aligned, 1x) with `edid=off`; GTK scales it on the
+  GPU. Following the window meant a new mode and new scanout buffers on every resize.
+- Clipboard: QEMU's `qemu-vdagent` on the SPICE agent port, which Venera's `venera-clipboard`
+  speaks in the guest. Host Ctrl+C, then Cmd+V in macOS (Cmd is Super; press Ctrl+Alt+G first
+  so the VM grabs the keyboard and Hyprland does not eat Super+V).
+- Typing `/` in the guest's ABNT2 layout: the extra ABNT2 key does not reach macOS through QEMU's
+  USB keyboard; Option+Q gives `/`.
