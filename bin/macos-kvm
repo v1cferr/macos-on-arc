@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Boot macOS under KVM; adapted from OSX-KVM's OpenCore-Boot.sh (Sequoia/Tahoe CPU line).
 set -euo pipefail
+
+# All in a function, read whole before it runs: editing this file while a VM runs is safe.
+main() {
 LAB="$(cd "$(dirname "$0")/.." && pwd)"
 K="$LAB/OSX-KVM"; S="$LAB/state"
 # GPU=venera (default) is virtio-gpu + Venus, Metal on the host GPU; GPU=svga is the plain framebuffer.
@@ -118,3 +121,6 @@ if [ -n "$PIN" ]; then
   "$LAB/bin/vmctl" pin $PIN || echo "warning: vCPU pinning failed" >&2
 fi
 wait "$qemu"
+}
+main "$@"
+exit
