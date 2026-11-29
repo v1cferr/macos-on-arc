@@ -16,13 +16,13 @@ if pgrep -f '[q]emu-system-x86_64 -name macos-tahoe' >/dev/null; then
   exit 1
 fi
 
-# Keep guest RAM out of swap when the memlock limit allows it (ulimit -l is in KiB).
+# Keep guest RAM out of swap: pin pages as the guest touches them. The kernel checks the
+# memlock limit against qemu's whole virtual size, so only "unlimited" works.
 lock=()
-limit="$(ulimit -l)"
-if [ "$limit" = unlimited ] || [ "$limit" -ge $((RAM * 1024 + 262144)) ]; then
-  lock=(-overcommit mem-lock=on)
+if [ "$(ulimit -l)" = unlimited ]; then
+  lock=(-overcommit mem-lock=on-fault)
 else
-  echo "warning: memlock limit ${limit} KiB is below ${RAM} MiB; guest RAM can be swapped" >&2
+  echo "warning: memlock limit is $(ulimit -l) KiB, not unlimited; guest RAM can be swapped" >&2
 fi
 
 # Install media only while it exists; delete state/BaseSystem.img after installing.
