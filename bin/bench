@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Frame-pacing bench: wait for the desktop, drag a Terminal window for SECS, print Venera's
+# WindowServer counters (display-frame commit->done, completion dispatch delay) and the flip stats.
+set -euo pipefail
+LAB="$(cd "$(dirname "$0")/.." && pwd)"
+SECS="${1:-10}"
+G="$LAB/bin/guest"
+
+timeout 180 bash -c "until '$G' 'pgrep -x Dock' >/dev/null 2>&1; do sleep 3; done"
+sleep "${SETTLE:-20}"   # let the login burst calm down
+"$G" 'open -a Terminal; sleep 3; sudo touch /Library/GPUBundles/VirtioGPUMetal-perf; sudo truncate -s0 /var/tmp/VirtioGPUMetal.log'
+sleep 6                 # one full 5 s perf window after the truncate
+"$G" 'sudo truncate -s0 /var/tmp/VirtioGPUMetal.log'
+"$LAB/bin/vmctl" drag 900 94 1300 500 "$SECS"
+sleep 6
+echo "== $(date +%T) drag ${SECS}s  ${BENCH_LABEL:-}"
+"$G" 'grep -E "commit->done: display frames|completion: dispatch delay" /var/tmp/VirtioGPUMetal.log |
+      sed -E "s/.*perf 5 s: //; s/, 0.0 MB//"; ioreg -l | grep -o "\"VirtioGPUBlobFlips\" = \"[^\"]*\""'
