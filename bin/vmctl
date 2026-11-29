@@ -47,7 +47,7 @@ def window_geometry():
     """The QEMU window on Hyprland: with Venera's GL scanout, QMP screendump has no surface."""
     out = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, check=True).stdout
     for c in json.loads(out):
-        if c["class"].lower().startswith("qemu"):
+        if "qemu" in (c["class"] + c["title"]).lower():
             return (*c["at"], *c["size"])
     sys.exit("no qemu window found")
 
