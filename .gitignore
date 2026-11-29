@@ -2,3 +2,4 @@ state/
 OSX-KVM/
 .direnv/
 vendor/
+__pycache__/
