@@ -1,6 +1,6 @@
-# Draft issue for jazzphone/venera
+# Venera issue: first discrete-GPU (Arc B580) report
 
-> Not posted. Review first; post only with the owner's explicit OK.
+> Posted 29/11/2026: https://github.com/jazzphone/venera/issues/1
 
 **Title:** First report on a discrete GPU (Intel Arc B580, xe): ~10x the GPU time per display frame, ~33 fps cap
 
