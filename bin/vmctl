@@ -74,7 +74,7 @@ def screen_size(png):
 
 def main():
     if len(sys.argv) < 2:
-        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click|dclick X Y [right] | move X Y | pin CPU... | powerdown")
+        sys.exit("usage: vmctl shot FILE | key a-b ... | type TEXT | click|dclick X Y [right] | move X Y | drag X1 Y1 X2 Y2 SECS | pin CPU... | powerdown")
     op, args, q = sys.argv[1], sys.argv[2:], QMP()
     if op == "shot":
         shot(q, os.path.abspath(args[0]))
@@ -102,6 +102,28 @@ def main():
             for down in (True, False) * (2 if op == "dclick" else 1):
                 time.sleep(0.05)
                 q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": btn}}])
+    elif op == "drag":  # drag X1 Y1 X2 Y2 SECONDS: hold left, sweep back and forth at ~60 steps/s
+        x1, y1, x2, y2, secs = (float(a) for a in args)
+        tmp = "/dev/shm/vmctl-size.png"
+        shot(q, tmp)
+        w, h = screen_size(tmp)
+
+        def to(x, y):
+            q.cmd("input-send-event", events=[
+                {"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / w)}},
+                {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / h)}}])
+
+        to(x1, y1)
+        time.sleep(0.2)
+        q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": True, "button": "left"}}])
+        steps, t0 = 0, time.time()
+        while time.time() - t0 < secs:
+            f = (steps % 120) / 60
+            f = f if f <= 1 else 2 - f  # triangle wave: there and back every 2 s
+            to(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f)
+            steps += 1
+            time.sleep(1 / 60)
+        q.cmd("input-send-event", events=[{"type": "btn", "data": {"down": False, "button": "left"}}])
     elif op == "pin":  # pin vCPU i to host CPU args[i]; every other qemu thread to the rest
         cpus = [int(c) for c in args]
         vcpus = {c["cpu-index"]: c["thread-id"] for c in q.cmd("query-cpus-fast")}
