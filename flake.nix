@@ -9,7 +9,7 @@
     in {
       devShells.x86_64-linux.default = pkgs.mkShell {
         # QEMU plus the tools OSX-KVM's fetch/convert scripts expect.
-        packages = with pkgs; [ qemu_kvm python3 dmg2img p7zip git ];
+        packages = with pkgs; [ qemu_kvm python3 dmg2img p7zip git grim ];
       };
     };
 }

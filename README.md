@@ -18,9 +18,12 @@ Software Update: shut down, `bin/snapshot save pre-26.x`, boot, update. If it br
 
 ## GPU acceleration (Venera, experimental)
 
-`GPU=venera bin/macos-kvm` swaps vmware-svga for `virtio-vga-gl` with Venus, so the guest's Metal
+The default (`GPU=venera`; `GPU=svga` is the old framebuffer) uses `virtio-vga-gl` with Venus, so the guest's Metal
 runs on the host GPU through [Venera](https://github.com/jazzphone/venera). The host half is only
 nixpkgs QEMU + virglrenderer (Venus) + Mesa: Venera's Proxmox host package is not used. The guest
 half is the Venera Tools CD (`state/Venera-Tools.iso`, attached while present). It needs SIP and
 AMFI relaxed, so this VM holds nothing personal. Tested upstream on Tahoe 26.7.3; on another build
 the driver keeps the software desktop. `vendor/venera` is a read-only checkout for review.
+Installed and confirmed on 29/11/2026: QEMU holds VRAM and render-engine cycles on the Arc B580
+(xe), and the guest resizes to the window. QMP screendump has no surface on a GL scanout, so
+`vmctl shot` falls back to `grim` on the Hyprland window.

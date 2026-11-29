@@ -3,8 +3,8 @@
 set -euo pipefail
 LAB="$(cd "$(dirname "$0")/.." && pwd)"
 K="$LAB/OSX-KVM"; S="$LAB/state"
-# GPU=svga is the plain framebuffer; GPU=venera is virtio-gpu + Venus (Metal on the host GPU).
-GPU="${GPU:-svga}"
+# GPU=venera (default) is virtio-gpu + Venus, Metal on the host GPU; GPU=svga is the plain framebuffer.
+GPU="${GPU:-venera}"
 [ "$GPU" = venera ] && RAM="${RAM:-8192}"   # Venera asks for 8 GB
 RAM="${RAM:-6144}"; THREADS="${THREADS:-6}"; SSH_PORT="${SSH_PORT:-10022}"
 # GL=off falls back to the plain GTK blit if the EGL path misbehaves (svga only).
@@ -50,7 +50,7 @@ case "$GPU" in
   venera)
     # Venus needs guest RAM shareable with the host renderer, and an OpenGL display backend.
     mem=(-object "memory-backend-memfd,id=mem,size=${RAM}M,share=on" -machine q35,memory-backend=mem)
-    gpu=(-device virtio-vga-gl,venus=on,blob=on,hostmem=2G -display gtk,gl=on,zoom-to-fit=on)
+    gpu=(-device virtio-vga-gl,venus=on,blob=on,hostmem=2G -display gtk,gl=on,show-menubar=off)
     ;;
   *) echo "GPU must be svga or venera" >&2; exit 2 ;;
 esac
