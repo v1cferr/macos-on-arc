@@ -86,6 +86,13 @@ case "$GPU" in
   *) echo "GPU must be svga or venera" >&2; exit 2 ;;
 esac
 
+# STICK=VID:PID passes a host USB device through (e.g. the stick macOS is installed onto); it needs
+# an ACL on /dev/bus/usb/BUS/DEV (sudo setfacl -m u:$USER:rw ...), which lasts until it is unplugged.
+stick=()
+if [ -n "${STICK:-}" ]; then
+  stick=(-device "usb-host,bus=xhci.0,vendorid=0x${STICK%:*},productid=0x${STICK#*:},id=stick")
+fi
+
 # The Venera Tools CD, while it sits in state/ (drop it after installing).
 tools=()
 # shellcheck disable=SC2054
@@ -110,7 +117,7 @@ tools=()
   -device ich9-ahci,id=sata \
   -drive id=OpenCoreBoot,if=none,format=qcow2,file="$S/OpenCore.qcow2" \
   -device ide-hd,bus=sata.2,drive=OpenCoreBoot \
-  "${install[@]}" "${tools[@]}" \
+  "${install[@]}" "${tools[@]}" "${stick[@]}" \
   -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads \
   -device ide-hd,bus=sata.4,drive=MacHDD \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
