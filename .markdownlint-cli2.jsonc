@@ -1,0 +1,4 @@
+{
+  // Local, git-ignored trees (flake inputs, vendored checkouts, VM state) are not ours to lint.
+  "ignores": [".direnv/**", "OSX-KVM/**", "vendor/**", "state/**"]
+}

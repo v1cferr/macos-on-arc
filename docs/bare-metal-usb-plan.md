@@ -6,17 +6,17 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
 
 ## Hardware facts (read on the host)
 
-| Item              | Value                                                                      |
-| ----------------- | -------------------------------------------------------------------------- |
-| Board / BIOS      | ASUS EX-B560M-V5, BIOS 2803 (2025-12-09)                                   |
-| CPU               | i5-11400, Rocket Lake 0xA0671; iGPU disabled in BIOS                       |
-| GPU               | Arc B580 8086:E20B, PCIe 4.0 x8, ReBAR on, path `\_SB_.PC00.PEG1.PEGP`    |
-| Audio             | ALC897 (onboard, dead on Tahoe without AppleHDA patching)                  |
-| Ethernet          | RTL8111 10ec:8168 (RealtekRTL8111 kext)                                    |
-| ACPI              | AWAC on / RTC off (SSDT-AWAC), H_EC off (SSDT-EC-USBX), `Processor` CPUs (SSDT-PLUG) |
-| USB               | 18 user ports, over the 15-port limit: a USB map is required               |
-| Stick             | SanDisk 3.2Gen1 0781:55ad, 57.3 GB, USB 3 port (5000 Mb/s)                 |
-| UEFI boot order   | Boot0001 Limine (`\efi\limine\BOOTX64.EFI`, custom path), Boot0002 Windows |
+| Item            | Value                                                                                |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Board / BIOS    | ASUS EX-B560M-V5, BIOS 2803 (2025-12-09)                                             |
+| CPU             | i5-11400, Rocket Lake 0xA0671; iGPU disabled in BIOS                                 |
+| GPU             | Arc B580 8086:E20B, PCIe 4.0 x8, ReBAR on, path `\_SB_.PC00.PEG1.PEGP`               |
+| Audio           | ALC897 (onboard, dead on Tahoe without AppleHDA patching)                            |
+| Ethernet        | RTL8111 10ec:8168 (RealtekRTL8111 kext)                                              |
+| ACPI            | AWAC on / RTC off (SSDT-AWAC), H_EC off (SSDT-EC-USBX), `Processor` CPUs (SSDT-PLUG) |
+| USB             | 18 user ports, over the 15-port limit: a USB map is required                         |
+| Stick           | SanDisk 3.2Gen1 0781:55ad, 57.3 GB, USB 3 port (5000 Mb/s)                           |
+| UEFI boot order | Boot0001 Limine (`\efi\limine\BOOTX64.EFI`, custom path), Boot0002 Windows           |
 
 ## Constraints that shape the plan
 

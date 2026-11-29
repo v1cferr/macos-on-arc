@@ -1,0 +1,6 @@
+{
+  // Tables aligned, every row opened and closed with a pipe.
+  "MD060": { "style": "aligned" },
+  "MD055": { "style": "leading_and_trailing" },
+  "MD013": false
+}
