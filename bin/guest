@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# SSH into the macOS guest with the lab's own key (state/ssh), through the port qemu forwards.
+LAB="$(cd "$(dirname "$0")/.." && pwd)"
+exec ssh -i "$LAB/state/ssh/id_ed25519" -p "${SSH_PORT:-10022}" \
+  -o BatchMode=yes -o ConnectTimeout=5 -o UserKnownHostsFile="$LAB/state/ssh/known_hosts" \
+  -o StrictHostKeyChecking=accept-new "${GUEST_USER:-$USER}@127.0.0.1" "$@"
