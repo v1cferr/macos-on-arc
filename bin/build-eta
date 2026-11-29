@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Live ETA for a nix build log with ninja's [done/total] counters: build-eta [LOG]."""
+import collections, os, re, sys, time
+
+LOG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "state", "build-qemu.log")
+STEP = re.compile(rb"\[(\d+)/(\d+)\]")
+WINDOW = 60  # seconds of history the rate is measured over
+
+samples = collections.deque()  # (time, done)
+done = total = 0
+phase = "waiting for the log"
+start = time.time()
+
+
+def fmt(s):
+    s = int(s)
+    return f"{s // 60}m{s % 60:02d}s" if s >= 60 else f"{s}s"
+
+
+with open(LOG, "rb") as f:
+    while True:
+        line = f.readline()
+        if not line:
+            now = time.time()
+            if samples and total:
+                t0, d0 = samples[0]
+                rate = (done - d0) / (now - t0) if now > t0 and done > d0 else 0
+                eta = fmt((total - done) / rate) if rate else "?"
+                bar = "#" * (30 * done // total)
+                msg = f"[{bar:<30}] {done}/{total} {100 * done // total}%  {rate:.1f}/s  ETA {eta}"
+            else:
+                msg = phase
+            sys.stdout.write(f"\r\033[K{msg}  ({fmt(now - start)})")
+            sys.stdout.flush()
+            time.sleep(1)
+            continue
+        if line.startswith(b"exit="):
+            print(f"\n{line.decode().strip()}  (watched {fmt(time.time() - start)})")
+            break
+        m = STEP.search(line)
+        if m:
+            done, total = int(m[1]), int(m[2])
+            now = time.time()
+            samples.append((now, done))
+            while samples and now - samples[0][0] > WINDOW:
+                samples.popleft()
+        elif b"Running phase:" in line:
+            phase = line.decode(errors="replace").split("Running phase:")[-1].strip()
+            samples.clear()
