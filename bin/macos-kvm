@@ -14,11 +14,11 @@ RAM="${RAM:-6144}"; THREADS="${THREADS:-4}"; SSH_PORT="${SSH_PORT:-10022}"
 PIN="${PIN-4 10 5 11}"
 # Venera: a fixed, 16-px-aligned 1x mode the GPU scales to the window (no resize churn).
 RES="${RES:-1920x1080}"
-# UI=gtk waits on its frame clock and blocks virtio-gpu meanwhile; UI=sdl flips at once.
-UI="${UI:-gtk}"
-# CPUPM=on keeps an idle vCPU inside the guest (no HLT exit): Venus fence polls wake at once. Only with PIN.
-CPUPM="${CPUPM:-on}"
-# CPU=host is what Venera's own VM script uses; the default is OSX-KVM's Tahoe line.
+# UI=sdl flips at once (~33 fps measured); UI=gtk waits on its frame clock and blocks virtio-gpu (~2 fps).
+UI="${UI:-sdl}"
+# CPUPM=on keeps an idle vCPU inside the guest (no HLT exit). Measured no gain (29/11), so off by default.
+CPUPM="${CPUPM:-off}"
+# CPU=host is Venera's own choice, but on this Rocket Lake it hangs at the Apple logo (29/11).
 CPU="${CPU:-skylake}"
 # GL=off falls back to the plain GTK blit if the EGL path misbehaves (svga only).
 GL="${GL:-on}"
