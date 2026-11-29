@@ -6,7 +6,7 @@ S="$(cd "$(dirname "$0")/.." && pwd)/state"
 DISKS=("$S/mac_hdd.qcow2")
 [ -f "$S/OpenCore.qcow2" ] && DISKS+=("$S/OpenCore.qcow2")
 
-if pgrep -f '[q]emu-system-x86_64 -name macos-tahoe' >/dev/null; then
+if pgrep -f '[q]emu-system-x86_64 .*-name macos-tahoe' >/dev/null; then
   echo "shut macOS down first: snapshots need the VM off" >&2
   exit 1
 fi
