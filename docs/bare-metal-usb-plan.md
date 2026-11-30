@@ -30,8 +30,11 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
 - SMBIOS `MacBookPro16,2` (the driver's only tested one); fallback `MacPro7,1` + RestrictEvents.
 - No WhateverGreen; AppleALC is pointless on Tahoe (no AppleHDA).
 - **UEFI Secure Boot stays on** (own sbctl keys, for Limine): every OpenCore `.efi` on the stick is
-  signed with them (`tools/sign-stick-efi.sh`, again after each EFI rebuild). OpenCore verifies
-  Apple's `boot.efi` itself.
+  signed with them (`tools/sign-stick-efi.sh`, again after each EFI rebuild). Apple's `boot.efi`
+  too: the firmware refused it (`OCB: LoadImage failed - Access Denied`). It lives in the stick's
+  Preboot volume (`<UUID>/System/Library/CoreServices/boot.efi`); with the stick attached to the VM
+  (`setfacl` on `/dev/sdX`, `USBIMG=/dev/sdX`), copy it out, `sudo sbctl sign` it, write it back.
+  **Every macOS update replaces it**, so re-sign after each one.
 
 ## Steps
 
