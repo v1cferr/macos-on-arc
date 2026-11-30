@@ -2,11 +2,12 @@
 // size, the work a compositor does per frame (full-screen clear plus translucent layers), and
 // reports GPU time per frame and the display's refresh rate. Run: swift metal-bench.swift
 // Compare with Venera in the VM: 17.8 ms of GPU time per frame on this B580 (README.md).
+// intel-gpu-macos-driver allow-lists Metal per process: run it with NVMTL_ENABLE=1.
 import AppKit
 import Metal
 
 guard let dev = MTLCreateSystemDefaultDevice(), let queue = dev.makeCommandQueue() else {
-    print("no Metal device: the driver is not accelerating")
+    print("no Metal device for this process: run with NVMTL_ENABLE=1 (the driver's allow-list), or the driver is not accelerating")
     exit(1)
 }
 let screen = NSScreen.main

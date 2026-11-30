@@ -38,7 +38,9 @@ section() { printf '\n== %s\n' "$1"; }
   if command -v swift >/dev/null && swift --version >/dev/null 2>&1; then
     b=$(mktemp -d)
     if curl -fsSL "$raw/tools/bench/metal-bench.swift" -o "$b/metal-bench.swift"; then
-      swift "$b/metal-bench.swift" 2>&1
+      # The driver gives Metal only to allow-listed processes (nvmtl-allow.txt: WindowServer, its
+      # mtl_smoke test); NVMTL_ENABLE=1 lets this one through.
+      NVMTL_ENABLE=1 swift "$b/metal-bench.swift" 2>&1
     else
       echo "could not download metal-bench.swift"
     fi
