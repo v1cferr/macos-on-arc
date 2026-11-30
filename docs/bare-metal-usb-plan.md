@@ -58,6 +58,10 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
    over the `.sha256`, then `sha256sum -c`), `ditto -x -k`, `sudo ./install.sh --apply`, no reboot.
 8. **Driver stage 4**: `sudo ./efi.sh --plan`, `--apply` (IntelXe.kext + SSDT-ARCOFF), reboot.
    Check `kmutil showloaded | grep -i intelxe`, `sysctl debug.nmxaccelfb` = 1.
+   **Done 30/11/2026** (built with `tools/build-efi.py --arc-stage 4`, not `efi.sh --apply`): the 4
+   kexts loaded, `debug.nmxaccelfb: 1`, Metal 3 on the B580, XG27ACS at 2560x1440 @ 59 Hz. Metal
+   benchmark (`tools/arc-report.sh`): 0.08 ms GPU/frame at 8 layers, 0.27 ms at 32 (the VM: 17.8 ms).
+9. **Smoothness**: refresh rate above 59 Hz, then HiDPI (`hidpi.sh --on`).
 
 ## Rollback
 

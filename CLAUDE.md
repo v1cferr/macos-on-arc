@@ -13,7 +13,9 @@ live) or the bare-metal macOS booted from the USB stick. The plan and its histor
   `tools/build-efi.py --arc-stage 2` (SIP/boot-args), stage 3 (`install.sh --apply`) on macOS,
   then `--arc-stage 4` (IntelXe.kext + SSDT-ARCOFF). Stage 3 ran unattended on 30/11/2026
   (`tools/arc-stage3-auto.sh` via a one-shot LaunchDaemon, log in `~/arc-driver/stage3.log`):
-  0 problems, AuxKC rebuilt. Next: the first boot with the stage-4 EFI (Metal on the B580).
+  0 problems, AuxKC rebuilt. Stage 4 booted the same day: Metal 3 on the B580, accelerated
+  framebuffer on, 0.27 ms GPU/frame in the 32-layer benchmark (`tools/arc-report.sh`). Next:
+  smoothness (refresh rate above 59 Hz, HiDPI).
 
 ## Rules that are easy to break
 
