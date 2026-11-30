@@ -29,6 +29,9 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
   `Cpuid1Mask FFFFFFFF 00000000 00000000 00000000` (OpenCore's own table; `-cpu host` hung in the VM).
 - SMBIOS `MacBookPro16,2` (the driver's only tested one); fallback `MacPro7,1` + RestrictEvents.
 - No WhateverGreen; AppleALC is pointless on Tahoe (no AppleHDA).
+- **UEFI Secure Boot stays on** (own sbctl keys, for Limine): every OpenCore `.efi` on the stick is
+  signed with them (`tools/sign-stick-efi.sh`, again after each EFI rebuild). OpenCore verifies
+  Apple's `boot.efi` itself.
 
 ## Steps
 
