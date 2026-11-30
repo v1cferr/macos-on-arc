@@ -104,7 +104,10 @@ misc["Boot"].update(PickerMode="Builtin", ShowPicker=True, Timeout=5, HideAuxili
                     PollAppleHotKeys=True, LauncherOption="Disabled")
 misc["Debug"].update(AppleDebug=True, ApplePanic=True, DisableWatchDog=True,
                      Target=67 if not args.release else 3)
-misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Disabled",
+# Apple Secure Boot ON (Default = x86legacy): OpenCore then verifies boot.efi against Apple's
+# manifest and skips FixupAppleEfiImages, whose in-memory rewrite of boot.efi breaks UEFI Secure
+# Boot ("OCB: LoadImage failed - Access Denied", per the manual). Keep boot.efi Apple-original.
+misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Default",
                         Vault="Optional", ExposeSensitiveData=6, BlacklistAppleUpdate=True)
 misc["Entries"] = []
 misc["Tools"] = []
