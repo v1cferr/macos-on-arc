@@ -20,5 +20,6 @@ mount "$esp" "$mnt"
 find "$mnt/EFI" -iname '*.efi' -print0 | while IFS= read -r -d '' f; do
   sbctl sign "$f"
 done
-sbctl verify "$mnt"/EFI/BOOT/*.efi "$mnt"/EFI/OC/*.efi "$mnt"/EFI/OC/Drivers/*.efi 2>&1 || true
+# No `sbctl verify` here: it only checks files in its own database and reports others as
+# "permission denied". The "Signed" lines above are the confirmation.
 sync
