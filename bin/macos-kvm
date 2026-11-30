@@ -93,13 +93,15 @@ if [ -n "${STICK:-}" ]; then
   stick=(-device "usb-host,bus=xhci.0,vendorid=0x${STICK%:*},productid=0x${STICK#*:},id=stick")
 fi
 
+# Disks say rotation_rate=1 (SSD) and pass TRIM: as spinning disks without TRIM, APFS ran its HDD
+# boot-file defrag and retried failed TRIMs for an hour during an install (29/11).
 # USBIMG=path attaches a raw image the stick's exact size as a SATA disk: install macOS onto it at
 # SSD speed, then write it to the stick in one sequential pass (qemu-img convert -n -S 4k).
 usbimg=()
 if [ -n "${USBIMG:-}" ]; then
   # shellcheck disable=SC2054  # commas are QEMU option syntax
-  usbimg=(-drive "id=UsbImg,if=none,format=raw,cache=none,aio=threads,file=$USBIMG"
-          -device ide-hd,bus=sata.3,drive=UsbImg)
+  usbimg=(-drive "id=UsbImg,if=none,format=raw,cache=none,aio=threads,discard=unmap,file=$USBIMG"
+          -device ide-hd,bus=sata.3,drive=UsbImg,rotation_rate=1)
 fi
 
 # The Venera Tools CD, while it sits in state/ (drop it after installing).
@@ -127,8 +129,8 @@ tools=()
   -drive id=OpenCoreBoot,if=none,format=qcow2,file="$S/OpenCore.qcow2" \
   -device ide-hd,bus=sata.2,drive=OpenCoreBoot \
   "${install[@]}" "${tools[@]}" "${stick[@]}" "${usbimg[@]}" \
-  -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads \
-  -device ide-hd,bus=sata.4,drive=MacHDD \
+  -drive id=MacHDD,if=none,file="$S/mac_hdd.qcow2",format=qcow2,cache=none,aio=threads,discard=unmap \
+  -device ide-hd,bus=sata.4,drive=MacHDD,rotation_rate=1 \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22" \
   -device virtio-net-pci,netdev=net0,mac=52:54:00:c9:18:27 \
   "${gpu[@]}" \
