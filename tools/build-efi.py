@@ -14,6 +14,9 @@ X = os.path.join(B, "x")
 ap = argparse.ArgumentParser()
 ap.add_argument("--release", action="store_true", help="RELEASE OpenCore instead of DEBUG")
 ap.add_argument("--mac", required=True, help="the RTL8111's MAC, used as the SMBIOS ROM")
+ap.add_argument("--arc-stage", type=int, choices=(0, 2, 4), default=0,
+                help="intel-gpu-macos-driver stage: 2 = SIP/boot-args for install.sh, 4 = + IntelXe.kext "
+                     "and SSDT-ARCOFF (only after install.sh --apply ran on the stick's macOS)")
 args = ap.parse_args()
 
 oc = os.path.join(X, f"OpenCore-1.0.8-{'RELEASE' if args.release else 'DEBUG'}")
@@ -31,9 +34,15 @@ for f in os.listdir(os.path.join(O, "Drivers")):
 shutil.rmtree(os.path.join(O, "Tools"))
 os.makedirs(os.path.join(O, "Tools"))
 
+# The Arc driver's stage 4 files, from its verified -efi.zip (state/driver, efi-rules.json rev 5).
+# SSDT-ARCOFF ships for \_SB.PC00.PEG1.PEGP, this board's B580 path, so it is used unchanged.
+ARC = os.path.join(LAB, "state", "driver", "efi", "intel-gpu-macos-driver-0.1.7-efi", "EFI", "OC")
 SSDTS = ["SSDT-PLUG.aml", "SSDT-AWAC.aml", "SSDT-EC-USBX.aml"]
 for s in SSDTS:
     shutil.copy(os.path.join(B, "acpi", s), os.path.join(O, "ACPI", s))
+if args.arc_stage >= 4:
+    shutil.copy(os.path.join(ARC, "ACPI", "SSDT-ARCOFF.aml"), os.path.join(O, "ACPI"))
+    SSDTS.append("SSDT-ARCOFF.aml")
 
 # Kexts in load order: Lilu first, its plugins after; UTBDefault is codeless.
 KEXTS = [
@@ -46,6 +55,8 @@ KEXTS = [
     ("USBToolBox.kext", "USBToolBox-1.2.0-RELEASE/USBToolBox.kext", "USBToolBox"),
     ("UTBMap.kext", None, ""),  # generated below
 ]
+if args.arc_stage >= 4:  # no Lilu dependency; HybridPM is for 12th-14th gen only
+    KEXTS.append(("IntelXe.kext", os.path.join(ARC, "Kexts", "IntelXe.kext"), "IntelXe"))
 for name, src, _ in KEXTS:
     if src:
         shutil.copytree(os.path.join(X, src), os.path.join(O, "Kexts", name))
@@ -156,8 +167,11 @@ misc["Tools"] = []
 # NVRAM
 g = "7C436110-AB2A-4BBB-A880-FE41995C9F82"
 add = c["NVRAM"]["Add"][g]
-add["boot-args"] = "-v keepsyms=1 debug=0x100"
-add["csr-active-config"] = bytes.fromhex("00000000")
+# Arc driver stage 2: SIP 0x803 lets unsigned kexts load from the Auxiliary Kernel Collection, and
+# WindowServer needs AMFI out of the way for the ad-hoc-signed Metal plugin.
+arc_args = " amfi_get_out_of_my_way=0x1 intelxe_surfvram=2" if args.arc_stage >= 2 else ""
+add["boot-args"] = "-v keepsyms=1 debug=0x100" + arc_args
+add["csr-active-config"] = bytes.fromhex("03080000" if args.arc_stage >= 2 else "00000000")
 add["prev-lang:kbd"] = b"pt-BR:128"
 c["NVRAM"]["WriteFlash"] = True
 for key in ("boot-args", "csr-active-config", "prev-lang:kbd"):
@@ -187,4 +201,4 @@ c["UEFI"]["Quirks"].update(RequestBootVarRouting=True, ReleaseUsbOwnership=False
 
 with open(os.path.join(O, "config.plist"), "wb") as f:
     plistlib.dump(c, f)
-print(f"EFI built at {out} ({'RELEASE' if args.release else 'DEBUG'}), SMBIOS {model}")
+print(f"EFI built at {out} ({'RELEASE' if args.release else 'DEBUG'}), SMBIOS {model}, Arc stage {args.arc_stage}")
