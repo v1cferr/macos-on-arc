@@ -10,13 +10,15 @@ live) or the bare-metal macOS booted from the USB stick. The plan and its histor
 - Bare metal: macOS 26.7.3 on a 64 GB SanDisk stick boots on the ASUS EX-B560M-V5 + Arc B580 from
   the NixOS Limine entry "macOS Tahoe", with UEFI Secure Boot ON. Without the Arc driver it draws in
   software (about 3 fps). The driver (intel-gpu-macos-driver 0.1.7) goes in by stages:
-  `tools/build-efi.py --arc-stage 2` (SIP/boot-args), `tools/arc-stage3.sh` on macOS
-  (`install.sh --apply`), then `--arc-stage 4` (IntelXe.kext + SSDT-ARCOFF).
+  `tools/build-efi.py --arc-stage 2` (SIP/boot-args), stage 3 (`install.sh --apply`) on macOS,
+  then `--arc-stage 4` (IntelXe.kext + SSDT-ARCOFF). Stage 3 runs unattended at the next bare-metal
+  boot (`tools/arc-stage3-auto.sh` via a one-shot LaunchDaemon), logs to `~/arc-driver/stage3.log`
+  and powers off; `tools/arc-stage3.sh` is the interactive fallback.
 
 ## Rules that are easy to break
 
-- **The EFI is built and signed only on NixOS**: `tools/build-efi.py --mac 7c:10:c9:a1:f4:e5
-  [--arc-stage N]`, then `sudo tools/sign-stick-efi.sh --update /dev/disk/by-id/usb-...-part1`.
+- **The EFI is built and signed only on NixOS**: `tools/build-efi.py --mac <the RTL8111's
+  MAC, from ip link> [--arc-stage N]`, then `sudo tools/sign-stick-efi.sh --update /dev/disk/by-id/usb-...-part1`.
   The sbctl keys never leave that host. An unsigned or edited-unsigned EFI gives a Secure Boot
   violation. Do not run the driver's `efi.sh --apply`: it edits config.plist behind the generator.
 - **Apple's boot.efi stays original** and `SecureBootModel=Default`. With `Disabled`,
