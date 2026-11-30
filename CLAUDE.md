@@ -11,9 +11,9 @@ live) or the bare-metal macOS booted from the USB stick. The plan and its histor
   the NixOS Limine entry "macOS Tahoe", with UEFI Secure Boot ON. Without the Arc driver it draws in
   software (about 3 fps). The driver (intel-gpu-macos-driver 0.1.7) goes in by stages:
   `tools/build-efi.py --arc-stage 2` (SIP/boot-args), stage 3 (`install.sh --apply`) on macOS,
-  then `--arc-stage 4` (IntelXe.kext + SSDT-ARCOFF). Stage 3 runs unattended at the next bare-metal
-  boot (`tools/arc-stage3-auto.sh` via a one-shot LaunchDaemon), logs to `~/arc-driver/stage3.log`
-  and powers off; `tools/arc-stage3.sh` is the interactive fallback.
+  then `--arc-stage 4` (IntelXe.kext + SSDT-ARCOFF). Stage 3 ran unattended on 30/11/2026
+  (`tools/arc-stage3-auto.sh` via a one-shot LaunchDaemon, log in `~/arc-driver/stage3.log`):
+  0 problems, AuxKC rebuilt. Next: the first boot with the stage-4 EFI (Metal on the B580).
 
 ## Rules that are easy to break
 
