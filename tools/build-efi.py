@@ -44,10 +44,49 @@ KEXTS = [
     ("RestrictEvents.kext", "RestrictEvents-1.1.6-RELEASE/RestrictEvents.kext", "RestrictEvents"),
     ("RealtekRTL8111.kext", "RealtekRTL8111-V3.0.0/RealtekRTL8111-V3.0.0/Release/RealtekRTL8111.kext", "RealtekRTL8111"),
     ("USBToolBox.kext", "USBToolBox-1.2.0-RELEASE/USBToolBox.kext", "USBToolBox"),
-    ("UTBDefault.kext", "USBToolBox-1.2.0-RELEASE/UTBDefault.kext", ""),
+    ("UTBMap.kext", None, ""),  # generated below
 ]
 for name, src, _ in KEXTS:
-    shutil.copytree(os.path.join(X, src), os.path.join(O, "Kexts", name))
+    if src:
+        shutil.copytree(os.path.join(X, src), os.path.join(O, "Kexts", name))
+
+# USB map for the B560 xHCI (8086:43ED), read from Linux sysfs: 16 USB2 ports (HS01-HS16, port
+# 1-16) and 6 USB3 ports (SS01-SS06, port 17-22). macOS keeps only 15 per controller, and without
+# a map it took HS01-HS15 and dropped every USB3 port, the stick's included ("Still waiting for
+# root device"). Kept: the 6 USB3 ports with their USB2 companions (HS01-HS06, connector 3 =
+# USB3 Type-A) and 3 USB2-only ports (connector 0).
+USB_PORTS = {f"HS{i:02d}": (i, 3) for i in range(1, 7)}
+USB_PORTS |= {f"SS{i:02d}": (16 + i, 3) for i in range(1, 7)}
+USB_PORTS |= {f"HS{i:02d}": (i, 0) for i in (7, 8, 9)}
+assert len(USB_PORTS) <= 15
+utb = os.path.join(O, "Kexts", "UTBMap.kext", "Contents")
+os.makedirs(utb)
+with open(os.path.join(utb, "Info.plist"), "wb") as f:
+    plistlib.dump({
+        "CFBundleDevelopmentRegion": "English",
+        "CFBundleIdentifier": "com.dhinakg.USBToolBox.map",
+        "CFBundleInfoDictionaryVersion": "6.0",
+        "CFBundleName": "UTBMap",
+        "CFBundlePackageType": "KEXT",
+        "CFBundleShortVersionString": "1.0",
+        "CFBundleSignature": "????",
+        "CFBundleVersion": "1.0",
+        "IOKitPersonalities": {"XHC": {
+            "CFBundleIdentifier": "com.dhinakg.USBToolBox.kext",
+            "IOClass": "USBToolBox",
+            "IOMatchCategory": "USBToolBox",
+            "IOProviderClass": "IOPCIDevice",
+            "IOPCIPrimaryMatch": "0x43ed8086",
+            "IOProviderMergeProperties": {
+                "ports": {n: {"port": a.to_bytes(4, "little"), "UsbConnector": t}
+                          for n, (a, t) in USB_PORTS.items()},
+                "port-count": max(a for a, _ in USB_PORTS.values()).to_bytes(4, "little"),
+                "model": "MacBookPro16,2",
+            },
+        }},
+        "OSBundleLibraries": {"com.dhinakg.USBToolBox.kext": "1.0.0"},
+        "OSBundleRequired": "Root",
+    }, f)
 
 with open(os.path.join(oc, "Docs", "Sample.plist"), "rb") as f:
     c = plistlib.load(f)
@@ -100,14 +139,16 @@ c["Kernel"]["Quirks"].update(
 
 # Misc: text picker, never self-registered as a boot option, verbose debug for bring-up.
 misc = c["Misc"]
-misc["Boot"].update(PickerMode="Builtin", ShowPicker=True, Timeout=5, HideAuxiliary=True,
+# No picker (Limine is the OS menu; hold Esc for it) and a scan limited to APFS on USB, so the
+# stick's macOS is the only, and default, entry: FILE_SYSTEM_LOCK | DEVICE_LOCK | APFS | USB.
+misc["Boot"].update(PickerMode="Builtin", ShowPicker=False, Timeout=5, HideAuxiliary=True,
                     PollAppleHotKeys=True, LauncherOption="Disabled")
 misc["Debug"].update(AppleDebug=True, ApplePanic=True, DisableWatchDog=True,
                      Target=67 if not args.release else 3)
 # Apple Secure Boot ON (Default = x86legacy): OpenCore then verifies boot.efi against Apple's
 # manifest and skips FixupAppleEfiImages, whose in-memory rewrite of boot.efi breaks UEFI Secure
 # Boot ("OCB: LoadImage failed - Access Denied", per the manual). Keep boot.efi Apple-original.
-misc["Security"].update(AllowSetDefault=True, ScanPolicy=0, SecureBootModel="Default",
+misc["Security"].update(AllowSetDefault=True, ScanPolicy=0x200103, SecureBootModel="Default",
                         Vault="Optional", ExposeSensitiveData=6, BlacklistAppleUpdate=True)
 misc["Entries"] = []
 misc["Tools"] = []
