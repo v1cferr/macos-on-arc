@@ -61,7 +61,9 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
    **Done 30/11/2026** (built with `tools/build-efi.py --arc-stage 4`, not `efi.sh --apply`): the 4
    kexts loaded, `debug.nmxaccelfb: 1`, Metal 3 on the B580, XG27ACS at 2560x1440 @ 59 Hz. Metal
    benchmark (`tools/arc-report.sh`): 0.08 ms GPU/frame at 8 layers, 0.27 ms at 32 (the VM: 17.8 ms).
-9. **Smoothness**: refresh rate above 59 Hz, then HiDPI (`hidpi.sh --on`).
+9. **Smoothness**: refresh rate above 59 Hz, then HiDPI (`hidpi.sh --on`). macOS picked 59.88 Hz;
+   IntelXeFB offers 2560x1440 at 48/60/120/144/164.88 Hz (VRR range 48-180, no 180 Hz fixed mode).
+   164.88 Hz set permanently with `CGCompleteDisplayConfiguration(.permanently)` on 30/11/2026.
 
 ## Rollback
 
