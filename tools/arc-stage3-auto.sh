@@ -11,7 +11,9 @@ plist=/Library/LaunchDaemons/io.github.v1cferr.arc-stage3.plist
 exec >>"$log" 2>&1
 echo "=== $(date) stage 3 auto"
 
-if ! /usr/sbin/ioreg -rc IOPCIDevice -d1 | grep -q '"device-id" = <0be2'; then
+# -l: without it ioreg lists names only. Process substitution, not a pipe: grep -q exits at the first
+# match and, under pipefail, ioreg's SIGPIPE made the test fail (the first bare-metal run missed it).
+if ! grep -q '"device-id" = <0be20000>' <(/usr/sbin/ioreg -l -r -c IOPCIDevice -d1); then
   echo "no Arc B580 (8086:E20B) on the PCI bus: not bare metal, doing nothing"
   exit 0
 fi
