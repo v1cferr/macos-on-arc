@@ -16,6 +16,7 @@ live) or the bare-metal macOS booted from the USB stick. The plan and its histor
   0 problems, AuxKC rebuilt. Stage 4 booted the same day: Metal 3 on the B580, accelerated
   framebuffer on, 0.27 ms GPU/frame in the 32-layer benchmark (`tools/arc-report.sh`). Then
   164.88 Hz (macOS had picked 59.88) and HiDPI "looks like 2048x1152" via `hidpi.sh --on`.
+  Next: the EFI with `--cpufriend` (XCPM held the CPU at 1.1-1.8 GHz; steps in the plan, step 9).
 
 ## Rules that are easy to break
 

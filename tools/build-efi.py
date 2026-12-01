@@ -17,6 +17,9 @@ ap.add_argument("--mac", required=True, help="the RTL8111's MAC, used as the SMB
 ap.add_argument("--arc-stage", type=int, choices=(0, 2, 4), default=0,
                 help="intel-gpu-macos-driver stage: 2 = SIP/boot-args for install.sh, 4 = + IntelXe.kext "
                      "and SSDT-ARCOFF (only after install.sh --apply ran on the stick's macOS)")
+ap.add_argument("--cpufriend", action="store_true",
+                help="CPUFriend with iMac20,1's frequency vectors, from state/efi-build/cpufriend/"
+                     "Mac-CFF7D910A743CAAF.plist (copied from the stick's macOS: it is Apple's data)")
 args = ap.parse_args()
 
 oc = os.path.join(X, f"OpenCore-1.0.8-{'RELEASE' if args.release else 'DEBUG'}")
@@ -51,6 +54,13 @@ KEXTS = [
     ("SMCProcessor.kext", "VirtualSMC-1.3.8-RELEASE/Kexts/SMCProcessor.kext", "SMCProcessor"),
     ("SMCSuperIO.kext", "VirtualSMC-1.3.8-RELEASE/Kexts/SMCSuperIO.kext", "SMCSuperIO"),
     ("RestrictEvents.kext", "RestrictEvents-1.1.6-RELEASE/RestrictEvents.kext", "RestrictEvents"),
+] + ([
+    # MacBookPro16,2's vectors are a 28 W laptop's: XCPM held the i5-11400 at 1.1-1.8 GHz average
+    # while dragging windows (powermetrics, 30/11/2026). iMac20,1 is the desktop Comet Lake this
+    # CPU is spoofed as. The data provider is codeless and generated below.
+    ("CPUFriend.kext", "CPUFriend-1.3.0-RELEASE/CPUFriend.kext", "CPUFriend"),
+    ("CPUFriendDataProvider.kext", None, ""),
+] if args.cpufriend else []) + [
     ("RealtekRTL8111.kext", "RealtekRTL8111-V3.0.0/RealtekRTL8111-V3.0.0/Release/RealtekRTL8111.kext", "RealtekRTL8111"),
     ("USBToolBox.kext", "USBToolBox-1.2.0-RELEASE/USBToolBox.kext", "USBToolBox"),
     ("UTBMap.kext", None, ""),  # generated below
@@ -98,6 +108,31 @@ with open(os.path.join(utb, "Info.plist"), "wb") as f:
         "OSBundleLibraries": {"com.dhinakg.USBToolBox.kext": "1.0.0"},
         "OSBundleRequired": "Root",
     }, f)
+
+if args.cpufriend:  # what CPUFriend's Tools/ResourceConverter.sh --kext writes
+    with open(os.path.join(B, "cpufriend", "Mac-CFF7D910A743CAAF.plist"), "rb") as f:
+        freq = f.read()
+    assert b"FrequencyVectors" in freq, "not an X86PlatformPlugin power profile"
+    cfd = os.path.join(O, "Kexts", "CPUFriendDataProvider.kext", "Contents")
+    os.makedirs(cfd)
+    with open(os.path.join(cfd, "Info.plist"), "wb") as f:
+        plistlib.dump({
+            "CFBundleIdentifier": "org.acidanthera.driver.CPUFriendDataProvider",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleName": "CPUFriendDataProvider",
+            "CFBundlePackageType": "KEXT",
+            "CFBundleShortVersionString": "1.0.1",
+            "CFBundleVersion": "1.0.1",
+            "IOKitPersonalities": {"CPUFriendDataProvider": {
+                "CFBundleIdentifier": "com.apple.driver.AppleACPIPlatform",
+                "IOClass": "AppleACPICPU",
+                "IONameMatch": "processor",
+                "IOProbeScore": 1100,
+                "IOProviderClass": "IOACPIPlatformDevice",
+                "cf-frequency-data": freq,
+            }},
+            "OSBundleRequired": "Root",
+        }, f)
 
 with open(os.path.join(oc, "Docs", "Sample.plist"), "rb") as f:
     c = plistlib.load(f)
@@ -201,4 +236,5 @@ c["UEFI"]["Quirks"].update(RequestBootVarRouting=True, ReleaseUsbOwnership=False
 
 with open(os.path.join(O, "config.plist"), "wb") as f:
     plistlib.dump(c, f)
-print(f"EFI built at {out} ({'RELEASE' if args.release else 'DEBUG'}), SMBIOS {model}, Arc stage {args.arc_stage}")
+print(f"EFI built at {out} ({'RELEASE' if args.release else 'DEBUG'}), SMBIOS {model}, Arc stage {args.arc_stage}"
+      f"{', CPUFriend iMac20,1' if args.cpufriend else ''}")

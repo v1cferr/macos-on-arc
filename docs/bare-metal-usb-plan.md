@@ -66,6 +66,14 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
    164.88 Hz set permanently with `CGCompleteDisplayConfiguration(.permanently)` on 30/11/2026.
    HiDPI on the same day (`hidpi.sh --on`, restart): scaled sizes at every rate, chosen "looks like
    2048x1152" (4096x2304 drawn) @ 164.88 Hz, again set through CoreGraphics.
+   Hitches remained: `powermetrics` showed 1.1-1.8 GHz average while dragging windows (base 2.6,
+   turbo 4.4). MacBookPro16,2's frequency vectors are a 28 W laptop's; Dortania: stock XCPM vectors
+   roughly halve Rocket/Comet Lake performance. Fix: `build-efi.py --cpufriend` (CPUFriend 1.3.0 +
+   a data provider with iMac20,1's vectors, `Mac-CFF7D910A743CAAF.plist`). That plist is Apple's, so
+   macOS drops it at the root of the stick's ESP (outside `EFI/`, which `--update` replaces) and
+   NixOS copies it to `state/efi-build/cpufriend/`. CPUFriend-1.3.0-RELEASE.zip sha256
+   `37645d960f0b3c958cfd0a8a041160532267ec535c4979897123df89c7dbdcde`, unzipped to
+   `state/efi-build/x/CPUFriend-1.3.0-RELEASE/`. Spotlight indexing is off on the stick (`mdutil -a -i off`).
 
 ## Rollback
 
