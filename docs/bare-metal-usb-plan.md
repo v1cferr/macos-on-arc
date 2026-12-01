@@ -64,6 +64,8 @@ Arc B580 native Metal. No internal disk is touched; pulling the stick is the rol
 9. **Smoothness**: refresh rate above 59 Hz, then HiDPI (`hidpi.sh --on`). macOS picked 59.88 Hz;
    IntelXeFB offers 2560x1440 at 48/60/120/144/164.88 Hz (VRR range 48-180, no 180 Hz fixed mode).
    164.88 Hz set permanently with `CGCompleteDisplayConfiguration(.permanently)` on 30/11/2026.
+   HiDPI on the same day (`hidpi.sh --on`, restart): scaled sizes at every rate, chosen "looks like
+   2048x1152" (4096x2304 drawn) @ 164.88 Hz, again set through CoreGraphics.
 
 ## Rollback
 
